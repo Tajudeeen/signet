@@ -54,8 +54,8 @@ async function main() {
     }
   }
 
-  // Fast-mode timings for local demo
-  await (await priceFeed.setTimings(2, 2, 2, 900)).wait();
+  // Fast-mode timings for local demo (15s per phase so live blocks don't outrun the window)
+  await (await priceFeed.setTimings(15, 15, 15, 900)).wait();
 
   const targets: Array<{ symbol: string; id: string; prices: bigint[] }> = [
     { symbol: "fETH", id: deployments.assets.fETH, prices: [2995_00000000n, 3000_00000000n, 3005_00000000n] },
@@ -82,21 +82,21 @@ async function main() {
       ).wait();
     }
 
-    await ethers.provider.send("evm_increaseTime", [3]);
+    await ethers.provider.send("evm_increaseTime", [16]);
     await ethers.provider.send("evm_mine", []);
 
     for (let i = 0; i < scouts.length; i++) {
       await (await priceFeed.connect(scouts[i]).revealReport(t.id, roundId, t.prices[i], salts[i])).wait();
     }
 
-    await ethers.provider.send("evm_increaseTime", [3]);
+    await ethers.provider.send("evm_increaseTime", [16]);
     await ethers.provider.send("evm_mine", []);
 
     const median = t.prices[1];
     const sig = signMlDsa87(scout1.address, pks[0], t.id, roundId, median);
     await (await priceFeed.postFinalPrice(t.id, roundId, median, scout1.address, sig)).wait();
 
-    await ethers.provider.send("evm_increaseTime", [3]);
+    await ethers.provider.send("evm_increaseTime", [16]);
     await ethers.provider.send("evm_mine", []);
     await (await priceFeed.finalizeRound(t.id, roundId)).wait();
 
